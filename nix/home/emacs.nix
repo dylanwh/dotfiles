@@ -40,6 +40,9 @@ in
   ];
   home.file.".doom.d".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/Git/dylanwh/dotfiles/doom";
+  # Hold doomemacs/core pin until modules submodule is bumped past
+  # doomemacs/modules@04349d0 (kkp on Emacs < 32, #109) and
+  # doomemacs/core#8915 (evil-snipe breaking magit overwrites) is resolved.
   home.file.".emacs.d".source = pkgs.fetchFromGitHub {
     owner = "doomemacs";
     repo = "core";
