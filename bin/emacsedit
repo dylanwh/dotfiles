@@ -38,8 +38,4 @@ if (defined $filename) {
     $files++;
 }
 
-if ($files == 0) {
-    push @new_argv, '-e', '(doom/switch-to-project-scratch-buffer)';
-}
-
 exec "emacsclient", @new_argv

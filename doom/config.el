@@ -56,7 +56,7 @@
 ;; I like to have plenty of time to read a message
 (setq minibuffer-message-timeout 60)
 
-(setq initial-buffer-choice (lambda () (doom/switch-to-project-scratch-buffer)))
+(setq initial-buffer-choice nil)
 (setq switch-window-shortcut-appearance 'asciiart)
 
 ;; Org-mode configuration
@@ -687,6 +687,20 @@ Falls back to ORIG when child frames are unavailable."
 
 
 (with-eval-after-load (quote persp-mode)
+  ;; Open emacsclient -c/-t frames in the most recent workspace (instead of #1, #2, ...)
+  (setq persp-emacsclient-init-frame-behaviour-override t
+        +workspaces-switch-project-function #'magit-status)
+  ;; Reuse an existing workspace with the same project name if its
+  ;; `+workspace-project' parameter is unset (e.g. manually created/restored),
+  ;; instead of uniquifying it to "fastly/Varnish".
+  (defun my/workspaces-reuse-untagged-a (&optional dir)
+    (let* ((default-directory (or dir default-directory))
+           (pname (doom-project-name))
+           (proot (file-truename default-directory))
+           (ws (and persp-mode (+workspace-get pname t))))
+      (when (and ws (null (persp-parameter '+workspace-project ws)))
+        (set-persp-parameter '+workspace-project proot ws))))
+  (advice-add '+workspaces-switch-to-project-h :before #'my/workspaces-reuse-untagged-a)
   (def-persp-buffer-save/load
    :mode (quote agent-shell-mode)
    :tag-symbol (quote def-agent-shell)
