@@ -61,6 +61,8 @@
 (package! acp :pin "73940c8905b930b2386c1d2e355cf44c0feabfb2")
 
 (package! agent-shell :pin "468ef219668a086eb19e374eb477106825734797")
+(package! agent-shell-manager
+  :recipe (:host github :repo "jethrokuan/agent-shell-manager"))
 (package! orglink)
 (package! shelldon)
 ;; (package! eglot-x

@@ -299,6 +299,7 @@
       :desc "ensure ssh auto-closes opener socket" "O" #'my/configure-opener
       :desc "imapfilter" "i" #'my/imapfilter
       :desc "agent shell" "a" #'agent-shell
+      :desc "agent shell manager" "m" #'agent-shell-manager-toggle
       (:prefix ("u" . "updates")
        :desc "nix rebuild" "n" #'my/smart-rebuild
        :desc "doom sync" "d" #'my/doom-sync
@@ -616,6 +617,103 @@ Falls back to ORIG when child frames are unavailable."
         :i "RET" #'newline
         :n "RET" #'comint-send-input))
 
+;; `agent-shell-manager--get-model-id' only reads (:session :model-id), which
+;; stays stale when an agent (like pi-acp) uses ACP config options for models.
+(defun my/agent-shell-manager-model-from-config-option (buffer)
+  "Return the current model name from BUFFER's ACP \"model\" config option."
+  (with-current-buffer buffer
+    (when-let* ((state (bound-and-true-p agent-shell--state))
+                (opt (agent-shell--config-option-by-category state "model"))
+                (val (map-elt opt :current-value)))
+      (or (agent-shell--config-option-value-name opt val)
+          val))))
+
+(defun my/agent-shell-manager-trim-model (model)
+  "Trim provider prefix and region suffix from MODEL for compact display."
+  (if (stringp model)
+      (thread-last model
+                   (replace-regexp-in-string "^[^/]+/" "")
+                   (replace-regexp-in-string " (\\(?:Global\\|US\\|EU\\|AU\\|JP\\|CA\\|APAC\\|India\\|Canada\\))$" ""))
+    model))
+
+(defun my/agent-shell-manager-trim-mode (mode)
+  "Trim verbose \"Thinking: \" prefix from MODE for compact display."
+  (if (stringp mode)
+      (replace-regexp-in-string "\\`Thinking: " "" mode)
+    mode))
+
+(with-eval-after-load (quote agent-shell-manager)
+  (advice-add (quote agent-shell-manager--get-model-id)
+              :before-until (function my/agent-shell-manager-model-from-config-option))
+  (advice-add (quote agent-shell-manager--get-model-id)
+              :filter-return (function my/agent-shell-manager-trim-model))
+  (advice-add (quote agent-shell-manager--get-session-mode)
+              :filter-return (function my/agent-shell-manager-trim-mode))
+  (advice-add (quote agent-shell-manager--get-status)
+              :around (function my/agent-shell-manager-fix-status)))
+
+(defun my/agent-shell-trim-mode-line (str)
+  "Compact model and thinking-mode labels in `agent-shell--mode-line-format'."
+  (when (stringp str)
+    (let* ((s (replace-regexp-in-string "\\`\\(?: *⧉ ➤ \\)?\\([^/ ]+/\\)" "" str t nil 1))
+           (s (replace-regexp-in-string " (\\(?:Global\\|US\\|EU\\|AU\\|JP\\|CA\\|APAC\\|India\\|Canada\\))" "" s t))
+           (s (replace-regexp-in-string "Thinking: " "" s t)))
+      (replace-regexp-in-string " ➤ \\([^➤]+\\)\\( ➤ \\1\\)\\b" "" s t nil 2))))
+
+(with-eval-after-load (quote agent-shell)
+  (advice-add (quote agent-shell--mode-line-format)
+              :filter-return (function my/agent-shell-trim-mode-line)))
+
+;; `agent-shell-manager--get-status' treats any non-empty :tool-calls list as
+;; "working", even when historical tool calls remain after session resume.
+(defun my/agent-shell-manager-fix-status (orig-fn buffer)
+  "Return accurate status for BUFFER when historical :tool-calls are present."
+  (let ((status (funcall orig-fn buffer)))
+    (if (and (string-equal status "working")
+             (buffer-live-p buffer))
+        (with-current-buffer buffer
+          (if (and (boundp (quote agent-shell--state))
+                   (not (and (fboundp (quote shell-maker-busy))
+                             (shell-maker-busy)))
+                   (zerop (or (map-elt agent-shell--state :request-count) 0))
+                   (map-nested-elt agent-shell--state (quote (:session :id))))
+              "ready"
+            status))
+      status)))
+
+
+(with-eval-after-load (quote persp-mode)
+  (def-persp-buffer-save/load
+   :mode (quote agent-shell-mode)
+   :tag-symbol (quote def-agent-shell)
+   :save-function
+   (lambda (buffer tag &rest _)
+     (with-current-buffer buffer
+       (when-let* ((state (bound-and-true-p agent-shell--state))
+                   (sid (map-nested-elt state (quote (:session :id))))
+                   (id (map-elt (agent-shell-get-config buffer) :identifier)))
+         (list tag (buffer-name buffer) default-directory id sid))))
+   :load-function
+   (lambda (savelist &rest _rest)
+     (cl-destructuring-bind (_tag name dir id sid) savelist
+       (or (get-buffer name)
+           (when (and dir (file-directory-p dir) (require (quote agent-shell) nil t))
+             (when-let* ((cfg (cl-loop for entry in agent-shell-agent-configs
+                                       for c = (if (functionp entry) (funcall entry) entry)
+                                       when (eq (map-elt c :identifier) id) return c)))
+               (let* ((default-directory dir)
+                      (buf (ignore-errors
+                             (agent-shell--start :config cfg
+                                                 :cwd dir
+                                                 :session-id sid
+                                                 :no-focus t))))
+                 (when (buffer-live-p buf)
+                   (with-current-buffer buf
+                     (unless (string-equal (buffer-name) name)
+                       (rename-buffer name t)))
+                   buf)))))))))
+
+
 (setq code-review-auth-login-marker 'forge)
 
 (defun my/browse-url-remote-opener (url &optional _new-window)
@@ -881,6 +979,19 @@ Falls back to ORIG when child frames are unavailable."
     (add-to-list 'trusted-content (file-name-as-directory (expand-file-name dir))))
   (define-advice trusted-content-p (:before-until (&rest _) scratch)
     (equal (buffer-name) "*scratch*")))
+
+;; Widen ibuffer name column (default 18 truncates long buffer names)
+(with-eval-after-load 'ibuffer
+  (setq ibuffer-formats
+        '((mark modified read-only locked " "
+           (icon 2 2 :left :elide)
+           #(" " 0 1 (display (space :align-to 8)))
+           (name 36 36 :left :elide) " "
+           (size 9 -1 :right) " "
+           (mode 16 16 :left :elide) " "
+           (vc-status 12 12 :left) " "
+           filename-and-process)
+          (mark " " (name 16 -1) " " filename))))
 
 ;; Load local configuration if it exists
 (let ((local-config (expand-file-name "local-config.el" doom-user-dir)))
