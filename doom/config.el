@@ -613,6 +613,10 @@ Falls back to ORIG when child frames are unavailable."
   (add-hook 'diff-mode-hook #'my/agent-shell-diff-emacs-state))
 
 (with-eval-after-load 'agent-shell
+  (defun my/agent-shell-set-list-buffers-directory ()
+    "Expose `default-directory' to `ibuffer' and `ibuffer-projectile'."
+    (setq-local list-buffers-directory default-directory))
+  (add-hook 'agent-shell-mode-hook #'my/agent-shell-set-list-buffers-directory)
   (map! :map agent-shell-mode-map
         :i "RET" #'newline
         :n "RET" #'comint-send-input))
@@ -709,6 +713,7 @@ Falls back to ORIG when child frames are unavailable."
                                                  :no-focus t))))
                  (when (buffer-live-p buf)
                    (with-current-buffer buf
+                     (setq-local list-buffers-directory default-directory)
                      (unless (string-equal (buffer-name) name)
                        (rename-buffer name t)))
                    buf)))))))))
