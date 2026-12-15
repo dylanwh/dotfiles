@@ -973,7 +973,7 @@ Falls back to ORIG when child frames are unavailable."
 
 (defvar my/host-theme-alist
   '(("bragi" . doom-moonlight)
-    ("frigg" . doom-old-hope)
+    ("frigg" . doom-selenized-black)
     ("odin" . doom-outrun-electric)
     ("jord" . modus-vivendi-tinted))
   "Alist mapping hostnames to theme names.") 

@@ -21,7 +21,7 @@ let
     inherit pkgs;
   }).programs.bash;
   selenizedVariants = builtins.fromJSON (builtins.readFile ../selenized/variants.json);
-  srgbColors = pkgs.lib.mapAttrs (_: value: "#${builtins.elemAt value 1}") selenizedVariants.black;
+  srgbColors = pkgs.lib.mapAttrs (_: value: "#${builtins.elemAt value 0}") selenizedVariants.black;
   starshipCfg = (import ../nix/home/starship.nix {
     config = {
       selenized.srgbColors = srgbColors;

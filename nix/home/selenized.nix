@@ -57,14 +57,14 @@ in
       type = lib.types.attrsOf lib.types.str;
       readOnly = true;
       default = lib.mapAttrs (_: value: "#${builtins.elemAt value 0}") colors;
-      description = "Selenized Apple P3 hex colors for the active variant";
+      description = "Selenized sRGB hex colors for the active variant";
     };
 
     srgbColors = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       readOnly = true;
-      default = lib.mapAttrs (_: value: "#${builtins.elemAt value 1}") colors;
-      description = "Selenized sRGB hex colors for the active variant";
+      default = lib.mapAttrs (_: value: "#${builtins.elemAt value 0}") colors;
+      description = "Selenized sRGB hex colors for the active variant (alias of colors)";
     };
   };
 
