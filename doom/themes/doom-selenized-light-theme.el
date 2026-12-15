@@ -94,6 +94,7 @@ Can be an integer to determine the exact padding."
    (diff-hunk-hl   '("#ddc7da" "#ddc7da" "brightmagenta")) ; L* 82.5
    (isearch-bg     '("#fab585" "#fab585" "brightred"    )) ; L* 79.1
    (lazy-hl-bg     '("#f6dc9d" "#f6dc9d" "brightyellow" )) ; L* 88.6
+   (deep-cyan      '("#007066" "#007066" "cyan"         )) ; L* 42.0
 
    ;; face categories -- required for all themes
    (highlight      blue)
@@ -170,9 +171,14 @@ Can be an integer to determine the exact padding."
     :background modeline-bg-inactive :foreground modeline-fg-alt
     :box (if -modeline-pad `(:line-width ,-modeline-pad :color ,modeline-bg-inactive)))
    (mode-line-emphasis :foreground (if -modeline-bright base8 highlight))
+   (header-line :background (if -modeline-bright base3 "#f3ebd3")
+                :foreground (if -modeline-bright fg-alt fg)
+                :box 'unspecified)
+   (header-line-highlight :background dark-cyan :foreground fg-alt :weight 'bold)
 
    ;;;; agent-shell
    (agent-shell-model :foreground br-violet)
+   (agent-shell-thought-level :foreground (if -modeline-bright fg-alt br-blue) :weight 'bold)
    (agent-shell-markdown-table-zebra
     :inherit 'agent-shell-markdown-table :background bg-alt :foreground 'unspecified :weight 'normal)
    ;;;; ansi-color / vterm (exact Selenized 16-color ANSI slots)
@@ -243,14 +249,14 @@ Can be an integer to determine the exact padding."
    (markdown-header-face :inherit 'bold :foreground br-blue)
    (markdown-url-face    :foreground cyan :weight 'normal)
    ((markdown-code-face &override) :background bg-alt)
-   (markdown-inline-code-face :foreground fg-alt :background 'unspecified :weight 'bold)
+   (markdown-inline-code-face :foreground deep-cyan :background 'unspecified :weight 'normal)
    ;;;; org <built-in>
    (org-agenda-date-weekend :foreground violet :weight 'bold)
    (org-block            :background bg-alt :extend t)
    (org-block-background :background bg-alt)
    (org-block-begin-line :background bg-alt :foreground comments :extend t)
    (org-block-end-line   :background bg-alt :foreground comments :extend t)
-   (org-code             :foreground fg-alt :background 'unspecified :weight 'bold)
+   (org-code             :foreground deep-cyan :background 'unspecified :weight 'normal)
    (org-link             :foreground blue :underline t)
    ;;;; outline <built-in>
    ((outline-1 &override) :foreground br-blue)
