@@ -1,0 +1,33 @@
+--- a/src/acp/agent.ts
++++ b/src/acp/agent.ts
+@@ -1612,13 +1612,24 @@
+   for (const settingsPath of settingsPaths) {
+     try {
+       const settings = JSON.parse(readFileSync(settingsPath, 'utf-8')) as any
+-      const pkgs: string[] = Array.isArray(settings?.packages) ? settings.packages : []
++      const pkgs: unknown[] = Array.isArray(settings?.packages) ? settings.packages : []
+       for (const pkg of pkgs) {
+-        const s = String(pkg)
+-        if (s.startsWith('npm:')) {
+-          extItems.push(`${s}\n  - index.ts`)
+-        } else {
+-          extItems.push(s)
++        if (typeof pkg === 'string') {
++          if (pkg.startsWith('npm:')) {
++            extItems.push(`${pkg}\n  - index.ts`)
++          } else {
++            extItems.push(pkg)
++          }
++        } else if (pkg && typeof pkg === 'object') {
++          const obj = pkg as { source?: unknown; extensions?: unknown; skills?: unknown; prompts?: unknown; themes?: unknown }
++          if (typeof obj.source !== 'string') continue
++          if (Array.isArray(obj.extensions)) {
++            if (obj.extensions.length > 0) {
++              extItems.push(`${obj.source}\n  - ${obj.extensions.map(String).join('\n  - ')}`)
++            }
++          } else if (!Array.isArray(obj.skills) && !Array.isArray(obj.prompts) && !Array.isArray(obj.themes)) {
++            extItems.push(obj.source.startsWith('npm:') ? `${obj.source}\n  - index.ts` : obj.source)
++          }
+         }
+       }
+     } catch {

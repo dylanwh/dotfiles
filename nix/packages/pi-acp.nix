@@ -22,6 +22,10 @@ buildNpmPackage {
 
   npmDepsHash = "sha256-BvLNtFfp1cMVjzWcMRSdhTqiJrTfbFoUbWkkPW9200o=";
 
+  patches = [
+    ./pi-acp-package-objects.patch
+  ];
+
   nativeBuildInputs = [ makeWrapper ];
 
   postInstall = ''
